@@ -21,8 +21,9 @@ PyTorch experiments that classify EEG spectrogram images as alcoholic or non-alc
 | CNN with self-attention | 74.5% accuracy, F1 0.73 |
 | SVM on CNN features | 81.0% accuracy. **Not valid, see below** |
 
+* Each model is fitted on its training split only, and the 74.5% is scored on images that model did not train on.
 * The CNN notebooks merge the original train and test folders and split them again at random, so images from the same person, and probably the same recording, land on both sides. The 74.5% is also the best score seen on that split during training.
-* The SVM is evaluated on the original test folder, but the CNN that produces its features had already trained on most of those images. The 81% is inflated by that leak.
+* The SVM itself is fitted on the original training folder and scored on the original test folder. The CNN that produces its features, however, was trained on the re-split data, which includes most of that test folder. The 81% is inflated by that leak.
 * These numbers do not show how the model would do on a new person. That needs a split by subject.
 
 ## Running it
