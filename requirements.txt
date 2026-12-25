@@ -1,0 +1,9 @@
+torch
+torchvision
+numpy
+pandas
+pillow
+matplotlib
+pyyaml
+scikit-learn
+# GPU SVM cells need RAPIDS: cuml, cupy

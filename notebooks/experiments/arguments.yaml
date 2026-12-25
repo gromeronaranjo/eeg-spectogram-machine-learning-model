@@ -1,0 +1,7 @@
+model:
+  base: 32
+  
+training:
+  batch_size: 4
+  learning_rate: 0.0003
+  epochs: 25
