@@ -1,31 +1,36 @@
-# EEG spectrogram classification
+# EEG spectrogram classification with spatial attention
 
-PyTorch experiments that classify EEG spectrogram images as alcoholic or non-alcoholic subjects.
+A residual CNN classifies individual EEG spectrograms using the dataset’s two labels, `alcoholic` and `non_alcoholic`. Each input represents one electrode channel from one recording.
 
-## Data
+## Results
 
-7,200 spectrogram images (5,750 in the original training folder, 1,450 in the original test folder), one per electrode channel and recording. Images and trained weights are not in this repository.
+The best recorded checkpoint classified **537 of 721 images correctly**. The model first reached that score between epochs 106 and 110.
 
-## Notebooks
+| Evaluation | Accuracy | F1 |
+| --- | ---: | ---: |
+| Best checkpoint by accuracy | **74.48%** | **0.7294** |
+| Last logged check, epoch 115 | 71.57% | 0.6954 |
 
-| Notebook | What it does |
-| --- | --- |
-| `notebooks/cnn_attention_svm.ipynb` | Residual CNN, a CNN with self-attention, and SVMs on the CNN features |
-| `notebooks/experiments/unet_classifier.ipynb` | A U-Net shaped classifier. No final score saved |
-| `notebooks/experiments/band_power_features.ipynb` | Early experiments on tabular band-power data |
+The [training notebook](notebooks/cnn_attention_svm.ipynb) randomly assigns 90% of the images to training and 10% to evaluation. It records metrics every 500 updates and saves the checkpoint with the highest accuracy. F1 uses `alcoholic` as the positive class with a probability threshold of 0.5. These scores describe performance on that image split. Performance on unseen participants remains unmeasured.
 
-## Results, and how much to trust them
+## Model
 
-| Model | Saved score |
-| --- | --- |
-| CNN with self-attention | 74.5% accuracy, F1 0.73 |
-| SVM on CNN features | 81.0% accuracy. **Not valid, see below** |
+Four residual blocks expand the feature maps from 64 to 512 channels. After the third block, a spatial attention layer compares time–frequency locations using 128-channel queries, keys and values. A residual connection adds the result back to the feature map. Global average pooling, dropout and a linear layer produce a single logit.
 
-* Each model is fitted on its training split only, and the 74.5% is scored on images that model did not train on.
-* The CNN notebooks merge the original train and test folders and split them again at random, so images from the same person, and probably the same recording, land on both sides. The 74.5% is also the best score seen on that split during training.
-* The SVM itself is fitted on the original training folder and scored on the original test folder. The CNN that produces its features, however, was trained on the re-split data, which includes most of that test folder. The 81% is inflated by that leak.
-* These numbers do not show how the model would do on a new person. That needs a split by subject.
+The run used AdamW with an initial learning rate of 0.0001, batches of four and binary cross-entropy with logits. Training augmentations include small affine transformations and random erasing.
 
-## Running it
+## Running the experiment
 
-The main notebook was written for Google Colab with a CUDA GPU. Put the images in `data/Train/` and `data/Test/`, each with `alcoholic/` and `non_alcoholic/` folders, and change the Drive path in the first cell.
+Install the [dependencies](requirements.txt) and open the [notebook](notebooks/cnn_attention_svm.ipynb) in Colab. Set the working directory to the folder containing [arguments.yaml](notebooks/arguments.yaml) and the following image directories.
+
+```text
+data/
+├── Train/
+│   ├── alcoholic/
+│   └── non_alcoholic/
+└── Test/
+    ├── alcoholic/
+    └── non_alcoholic/
+```
+
+Run the image preparation and split cells, then the `CNNAttention` definition, training loop and continuation cells. The PNGs and trained weights are external to the repository. The split is randomized on each run.
